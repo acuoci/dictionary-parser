@@ -723,6 +723,19 @@ target_link_libraries(my_application
 )
 ```
 
+The library version is written in `include/DictionaryVersion.h` (and checked
+against `project(VERSION)` when the library is configured). A consumer can
+require a minimum version in C++:
+
+```cpp
+#include "DictionaryVersion.h"
+static_assert(DICTIONARY_PARSER_VERSION >= DICTIONARY_PARSER_MAKE_VERSION(1, 2, 0),
+              "dictionary-parser 1.2.0 or newer is required");
+```
+
+or in CMake, by reading the same header (this also works for a prebuilt
+library, where no CMake package information is available).
+
 Then include public headers:
 
 ```cpp
@@ -744,6 +757,7 @@ Then include public headers:
 | `DictionaryInputFile.h` | Preprocessed input-file representation |
 | `DictionaryDiagnostics.h` | `Diagnostic`, `DictionaryError`, source locations and rendering |
 | `DictionaryLexer.h` | Tokenizer, `SyntaxError`, and low-level lexical utilities |
+| `DictionaryVersion.h` | Library version (`DICTIONARY_PARSER_VERSION`, `DictionaryParserVersion`) |
 
 ## Examples
 

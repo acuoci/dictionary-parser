@@ -36,6 +36,8 @@
 #ifndef OpenSMOKEpp_Dictionary_H
 #define OpenSMOKEpp_Dictionary_H
 
+#include "DictionaryVersion.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>

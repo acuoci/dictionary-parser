@@ -1,9 +1,26 @@
 cmake_minimum_required(VERSION 3.30)
 
 project(DictionaryParser
-	VERSION 1.1.0
+	VERSION 1.2.0
 	LANGUAGES CXX
 )
+
+# The version is also written in include/DictionaryVersion.h, which consumers
+# read (also for prebuilt libraries): the two must agree.
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/include/DictionaryVersion.h" _dictionary_parser_version_lines
+	REGEX "^#define DICTIONARY_PARSER_VERSION_(MAJOR|MINOR|PATCH) [0-9]+$")
+set(_dictionary_parser_header_version "")
+foreach(_part MAJOR MINOR PATCH)
+	string(REGEX MATCH "_${_part} ([0-9]+)" _match "${_dictionary_parser_version_lines}")
+	list(APPEND _dictionary_parser_header_version "${CMAKE_MATCH_1}")
+endforeach()
+list(JOIN _dictionary_parser_header_version "." _dictionary_parser_header_version)
+if (NOT _dictionary_parser_header_version VERSION_EQUAL PROJECT_VERSION)
+	message(FATAL_ERROR "include/DictionaryVersion.h says ${_dictionary_parser_header_version}, "
+		"but CMakeLists.txt says ${PROJECT_VERSION}: update both")
+endif()
+unset(_dictionary_parser_version_lines)
+unset(_dictionary_parser_header_version)
 
 # ---------------------------------------------------------------------------
 # Options
