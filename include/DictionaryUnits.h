@@ -391,6 +391,24 @@ struct UnitConversion {
                            const UnitSystem &system = si_kmol) -> double;
 
 /**
+ * \brief Converts a value from one unit to another of the same dimension.
+ *
+ * The two exact factors are combined before rounding, so the result is
+ * rounded once: a value converted to its own unit is returned unchanged, and
+ * `1 kcal/mol` gives exactly `4.184` in `kJ/mol`.
+ *
+ * \param[in] value Magnitude expressed in `from`.
+ * \param[in] from Unit of `value`.
+ * \param[in] to Target unit.
+ * \param[in] expected Expected dimension of both units (see `to_si`).
+ * \return Value expressed in `to`.
+ * \warning Throws `UnitError` if a unit is invalid or does not have the
+ * dimension `expected`.
+ */
+[[nodiscard]] auto convert(double value, std::string_view from, std::string_view to,
+                           const Dimension &expected) -> double;
+
+/**
  * \brief Checks a unit expression against an expected dimension.
  *
  * \param[in] unit Unit expression.

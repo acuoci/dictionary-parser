@@ -358,6 +358,7 @@ AddKeyWord(DictionaryKeyWord("@OdeSolver",
 | `Text()` | all remaining tokens, joined by blanks |
 | `Enumeration({...})` | one of the values; `.Alias(alias, value)`, `.Disable(value, reason)`; the code of a value is its index |
 | `Quantity(dim)` | number + units, converted to SI; bounds in SI |
+| `Quantity(dim).In("unit")` | number + any units of `dim`, returned in `unit` (e.g. `In("kJ/mol")` for code written in kJ/mol); input in `unit` is returned unchanged, other units are converted with one rounding (`units::convert`); bounds in SI |
 | `Record({{"name", format}, ...})` | fixed sequence of fields (only the last may have a variable length) |
 | `List(element, min, max)` | repetition of a fixed-width element; `.Size(n)` |
 | `QuantityList(dim)` | `1 m 20 cm` or `1 2 3 m`, converted to SI |
@@ -729,8 +730,8 @@ require a minimum version in C++:
 
 ```cpp
 #include "DictionaryVersion.h"
-static_assert(DICTIONARY_PARSER_VERSION >= DICTIONARY_PARSER_MAKE_VERSION(1, 2, 0),
-              "dictionary-parser 1.2.0 or newer is required");
+static_assert(DICTIONARY_PARSER_VERSION >= DICTIONARY_PARSER_MAKE_VERSION(1, 3, 0),
+              "dictionary-parser 1.3.0 or newer is required");
 ```
 
 or in CMake, by reading the same header (this also works for a prebuilt

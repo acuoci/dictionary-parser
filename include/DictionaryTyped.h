@@ -425,14 +425,31 @@ struct QuantitySpec : detail::Bounded<QuantitySpec> {
   using type = double;
   static constexpr bool comparable = false;
   units::Dimension dimension{};
+  std::string_view unit_{};
   [[nodiscard]] constexpr auto may_equal(std::string_view) const -> bool {
     return false;
   }
+  /**
+   * \brief Copy returned in `unit` instead of SI, e.g.
+   * `Quantity(dim::MolarEnergy).In("kJ/mol")` for code written in kJ/mol:
+   * any unit of the dimension is accepted, and input in `unit` is returned
+   * unchanged (one rounding, see `units::convert`). Bounds stay in SI.
+   */
+  [[nodiscard]] constexpr auto In(std::string_view unit) const -> QuantitySpec {
+    QuantitySpec copy = *this;
+    copy.unit_ = unit;
+    return copy;
+  }
   [[nodiscard]] auto format() const -> ValueFormat {
-    return bound(formats::Quantity(dimension));
+    ValueFormat f = formats::Quantity(dimension);
+    if (!unit_.empty())
+      f = f.In(std::string(unit_));
+    return bound(f);
   }
   [[nodiscard]] auto keyword(const std::string &name, const std::string &comment,
                              bool compulsory) const -> DictionaryKeyWord {
+    if (!unit_.empty())
+      return detail::structured(name, format(), comment, compulsory);
     DictionaryKeyWord k(name, SINGLE_MEASURE, comment, compulsory);
     k.SetDimension(dimension);
     bound(k);

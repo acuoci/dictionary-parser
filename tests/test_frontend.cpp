@@ -604,3 +604,58 @@ TEST_CASE("frontend", "validate checks the dictionaries named by DictionaryName 
   CHECK(error.diagnostics().front().location.line == 1); // at the reference
   CHECK(error.diagnostics().front().hint.find("options") != std::string::npos);
 }
+
+// ---------------------------------------------------------------------------
+// Quantities returned in the unit the code works in
+// ---------------------------------------------------------------------------
+namespace chosen_unit {
+namespace dim = units::dim;
+inline constexpr auto E = Key<"@E">(Quantity(dim::MolarEnergy).In("kJ/mol"), "Activation energy")
+                              .Default("6.09 kJ/mol");
+inline constexpr auto Positive =
+    Key<"@Positive">(Quantity(dim::MolarEnergy).In("kJ/mol").Minimum(0.), "Positive energy");
+struct Kinetics : Grammar<Kinetics> {
+  static constexpr auto keys = Keys(E, Positive);
+};
+inline constexpr auto Bad = Key<"@Bad">(Quantity(dim::MolarEnergy).In("kg"), "Wrong unit");
+struct Wrong : Grammar<Wrong> {
+  static constexpr auto keys = Keys(Bad);
+};
+} // namespace chosen_unit
+
+TEST_CASE("frontend", "a quantity read in the unit chosen by the grammar") {
+  using namespace chosen_unit;
+  namespace dim = units::dim;
+  // Input in the chosen unit is returned unchanged; other units are converted
+  // with one rounding
+  const auto read = [](const char *text) {
+    auto manager = parse(text);
+    return manager.view<Kinetics>("d").get(E);
+  };
+  for (const double v : {6.09, 27.96, 68.42, 25.46, 476.05, 31.38, 0.1, 1e-7})
+    CHECK(read(("Dictionary d { @E " + std::to_string(v) + " kJ/mol; }").c_str()) ==
+          std::stod(std::to_string(v)));
+  CHECK(read("Dictionary d { @E 1 kcal/mol; }") == 4.184);
+  CHECK(read("Dictionary d { @E 6090 J/mol; }") == 6.09);
+  CHECK(read("Dictionary d { @E 6.09e6 J/kmol; }") == 6.09);
+  CHECK(read("Dictionary d { @Positive 1 kJ/mol; }") == 6.09); // default, written in kJ/mol
+
+  // Units of another dimension are rejected by the grammar; bounds are in SI
+  auto manager = parse("Dictionary d { @E 300 K; }");
+  CHECK(catch_error([&] { (void)manager.view<Kinetics>("d"); }).diagnostics().front().code ==
+        DiagnosticCode::InvalidUnit);
+  auto negative = parse("Dictionary d { @Positive -1 kJ/mol; }");
+  CHECK(catch_error([&] { (void)negative.view<Kinetics>("d"); }).diagnostics().front().code ==
+        DiagnosticCode::OutOfRange);
+
+  // The chosen unit must have the dimension of the quantity
+  auto wrong = parse("Dictionary d { @Bad 1 kJ/mol; }");
+  CHECK(std::string(catch_error([&] { (void)wrong.view<Wrong>("d"); }).what()).find("cannot be used") != std::string::npos);
+
+  // units::convert
+  CHECK(units::convert(476.05, "kJ/mol", "kJ/mol", dim::MolarEnergy) == 476.05);
+  CHECK(units::convert(1., "kcal/mol", "J/mol", dim::MolarEnergy) == 4184.);
+  CHECK(near(units::convert(25., "C", "F", dim::Temperature), 77.)); // affine: two roundings
+  CHECK(units::convert(2., "cm3/mol/s", "m3/kmol/s", dim::Volume / dim::Amount / dim::Time) ==
+        2e-3);
+}

@@ -95,6 +95,7 @@ struct ValueFormat::Node {
   std::size_t max_size = unlimited;
   bool runtime_dimension = false; // Quantity(), QuantityList(): dimension set when read
   bool trailing_unit = false;     // Composition(dimension): pairs, then one unit
+  std::string unit;               // Quantity(dimension).In(unit): value in this unit
   std::vector<std::string> errors; // misuse of modifiers
 };
 
@@ -177,6 +178,21 @@ namespace {
   return node;
 }
 } // namespace
+
+auto ValueFormat::unit() const noexcept -> const std::string & {
+  return node_->unit;
+}
+
+ValueFormat ValueFormat::In(std::string unit) const {
+  auto node = std::make_shared<Node>(*node_);
+  if (node->kind != Kind::Quantity || !node->dimension)
+    node->errors.push_back("a unit can be chosen only for a quantity of a given dimension, "
+                           "not for a " + kind_name(node->kind));
+  else if (const auto problem = units::check_unit(unit, *node->dimension))
+    node->errors.push_back("the unit '" + unit + "' cannot be used: " + *problem);
+  node->unit = std::move(unit);
+  return ValueFormat(std::move(node));
+}
 
 ValueFormat ValueFormat::Minimum(const double value, const bool inclusive) const {
   auto node = std::make_shared<Node>(*node_);
@@ -325,8 +341,11 @@ auto ValueFormat::describe(const units::UnitSystem &system) const -> std::string
     return "one of " + join(names, " | ");
   }
   case Kind::Quantity:
-    return node_->dimension ? units::describe(*node_->dimension, system) + bounds()
-                            : "measure";
+    if (!node_->dimension)
+      return "measure";
+    return units::describe(*node_->dimension, system) +
+           (node_->unit.empty() ? std::string() : " (read in " + node_->unit + ")") +
+           bounds();
   case Kind::Unit:
     return node_->dimension ? "units of " + units::describe(*node_->dimension, system)
                             : "units";
@@ -642,6 +661,8 @@ private:
                        units::si_unit(dimension, system_) + ")",
                    " " + units::si_unit(dimension, system_), context);
       ok = true;
+      if (!format.unit().empty())
+        return units::convert(magnitude, tokens_[unit_token], format.unit(), dimension);
       return si;
     } catch (const units::UnitError &error) {
       add(context, error.what(), unit_token, DiagnosticCode::InvalidUnit);

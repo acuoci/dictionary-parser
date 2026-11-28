@@ -175,6 +175,8 @@ public:
   [[nodiscard]] const std::vector<EnumValue> &enum_values() const noexcept;
   /** \brief Dimension of a quantity or list of quantities. */
   [[nodiscard]] const std::optional<units::Dimension> &dimension() const noexcept;
+  /** \brief Unit in which a quantity is returned (`In`); empty for SI. */
+  [[nodiscard]] const std::string &unit() const noexcept;
   /** \brief Lower bound of a number or quantity. */
   [[nodiscard]] const std::optional<Bound> &minimum() const noexcept;
   /** \brief Upper bound of a number or quantity. */
@@ -204,6 +206,13 @@ public:
   [[nodiscard]] ValueFormat Minimum(double value, bool inclusive = true) const;
   /** \brief Copy with an upper bound (numbers and quantities, SI units). */
   [[nodiscard]] ValueFormat Maximum(double value, bool inclusive = true) const;
+  /**
+   * \brief Copy of a quantity returned in `unit` instead of SI, e.g.
+   * `Quantity(dim::MolarEnergy).In("kJ/mol")`: the value is converted with
+   * one rounding (`units::convert`), so input in `unit` is returned
+   * unchanged. Bounds stay in SI units.
+   */
+  [[nodiscard]] ValueFormat In(std::string unit) const;
   /** \brief Copy with size limits (lists, tables, lists of measures). */
   [[nodiscard]] ValueFormat Size(std::size_t minimum, std::size_t maximum) const;
   /** \brief Copy with an exact size (lists, tables, lists of measures). */

@@ -691,6 +691,18 @@ auto from_si(const double value_si, std::string_view unit,
                      -c.exponent10);
 }
 
+auto convert(const double value, std::string_view from, std::string_view to,
+             const Dimension &expected) -> double {
+  const UnitConversion a = parse_checked(from, expected, si);
+  const UnitConversion b = parse_checked(to, expected, si);
+  if (a.offset != 0.0 || b.offset != 0.0) // affine temperatures (C, F)
+    return apply_scale(apply_scale(value, a.numerator, a.denominator, a.exponent10) +
+                           a.offset - b.offset,
+                       b.denominator, b.numerator, -b.exponent10);
+  return apply_scale(value, a.numerator * b.denominator,
+                     a.denominator * b.numerator, a.exponent10 - b.exponent10);
+}
+
 auto check_unit(std::string_view unit, const Dimension &expected)
     -> std::optional<std::string> {
   try {
